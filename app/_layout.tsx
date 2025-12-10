@@ -1,24 +1,54 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { Colors } from "@/constants/Color";
+import { db } from "@/lib/db";
+import { Ionicons } from "@expo/vector-icons";
+import { SplashScreen, Stack } from "expo-router";
+import { useEffect } from "react";
+import { Text, TouchableOpacity, View } from "react-native";
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+// Prevent the splash screen from auto-hiding
+SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const { isLoading, user, error } = db.useAuth();
 
+  console.log(`🚀Root Layout : ${JSON.stringify(user)}`);
+  useEffect(() => {
+    if (!isLoading) {
+      SplashScreen.hideAsync();
+    }
+  }, [isLoading]);
+
+  if (error)
+    return (
+      <View>
+        <Text>{error.message} </Text>
+      </View>
+    );
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <Stack>
+      <Stack.Protected guard={!!user}>
+        <Stack.Screen
+          name="index"
+          options={{
+            title: "App Builder",
+            headerRight: () => {
+              return (
+                <TouchableOpacity onPress={() => db.auth.signOut()}>
+                  <Ionicons
+                    name="log-out-outline"
+                    size={24}
+                    color={Colors.primary}
+                  />
+                </TouchableOpacity>
+              );
+            },
+          }}
+        />
+      </Stack.Protected>
+
+      <Stack.Protected guard={!user}>
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+      </Stack.Protected>
+    </Stack>
   );
 }
